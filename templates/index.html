@@ -5,14 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Parts Order Tracking</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
   <a class="skip" href="#lines">Skip to lines</a>
   <header class="top">
-    <div class="wrap">
-      <h1>Parts Order Tracking</h1>
-      <p class="lede">Search by part number, order ref, tracking number, sales order, or invoice.</p>
+    <div class="wrap top-row">
+      <div>
+        <h1>Parts Order Tracking</h1>
+        <p class="lede">Search by part number, order ref, tracking number, sales order, or invoice.</p>
+      </div>
+      <form class="logout" method="post" action="/api/logout">
+        <button type="submit">Log out</button>
+      </form>
     </div>
   </header>
   <main class="wrap">
@@ -35,6 +40,14 @@
           <button type="button" id="dir">Descending</button>
         </div>
       </div>
+      <div class="mark-row">
+        <label class="check" for="show-archived">
+          <input id="show-archived" type="checkbox">
+          Show archived
+        </label>
+        <button type="button" id="archive-all">Archive all received</button>
+      </div>
+      <p id="notice" class="notice" role="alert" hidden></p>
       <p id="count" class="count" role="status">Loading…</p>
     </div>
     <p class="legend"><span class="swatch" aria-hidden="true"></span>Tan rows are tail load (overnight stock truck). They ship on the overnight stock truck and have no tracking number. UPS and FedEx numbers open that carrier's tracking page.</p>
@@ -49,7 +62,7 @@
       </table>
     </div>
   </main>
-  <script type="module" src="app.js"></script>
+  <script type="module" src="/app.js"></script>
   <noscript>
     <p class="wrap">This page needs JavaScript to show the order list.</p>
   </noscript>

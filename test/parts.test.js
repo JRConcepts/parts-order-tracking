@@ -5,13 +5,17 @@ import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  LINE_ID_SEP,
   SEARCH_FIELDS,
   TAIL,
   carrierFilters,
   fieldText,
+  lineContentKey,
   parseParts,
+  rowsInView,
   selectRows,
   trackUrl,
+  withLineIds,
 } from "../lib/parts.js";
 
 // The shipped list. Update these when orders are added on purpose.
@@ -181,20 +185,71 @@ test("a bad line is rejected and a new line can be appended", () => {
 
 test("the page does not carry dealership branding", () => {
   const banned = ["Toyota", "Boulware", "09212"];
-  const files = ["public/index.html", "public/app.js", "public/styles.css", "data/parts.txt", "README.md", "lib/parts.js"];
+  const files = [
+    "templates/index.html",
+    "templates/login.html",
+    "assets/app.js",
+    "assets/styles.css",
+    "data/parts.txt",
+    "README.md",
+    "lib/parts.js",
+  ];
   for (const file of files) {
     const body = fs.readFileSync(path.join(root, file), "utf8");
     for (const word of banned) {
       assert.equal(body.includes(word), false, `${file} contains ${word}`);
     }
   }
-  const html = fs.readFileSync(path.join(root, "public/index.html"), "utf8");
+  const html = fs.readFileSync(path.join(root, "templates/index.html"), "utf8");
   assert.match(html, /<title>Parts Order Tracking<\/title>/);
   assert.match(html, /<h1>Parts Order Tracking<\/h1>/);
-  assert.match(html, /href="styles\.css"/);
-  assert.match(html, /src="app\.js"/);
-  assert.doesNotMatch(html, /<(?:link|script)[^>]+(?:href|src)="\//);
-  const app = fs.readFileSync(path.join(root, "public/app.js"), "utf8");
-  assert.match(app, /new URL\("data\/parts\.txt", import\.meta\.url\)/);
-  assert.doesNotMatch(app, /fetch\("\//);
+  assert.match(html, /href="\/styles\.css"/);
+  assert.match(html, /src="\/app\.js"/);
+  assert.match(html, /Log out/);
+  assert.match(html, /Show archived/);
+  assert.match(html, /Archive all received/);
+  const app = fs.readFileSync(path.join(root, "assets/app.js"), "utf8");
+  assert.match(app, /fetch\("\/api\/parts"/);
+  assert.doesNotMatch(app, /parts\.txt/);
+  assert.doesNotMatch(app, /AUTH_|SESSION_SECRET|BLOB_READ_WRITE_TOKEN/);
+});
+
+test("line ids stay put when a line is appended", () => {
+  const identified = withLineIds(orders);
+  assert.equal(identified.length, EXPECTED_COUNT);
+  assert.equal(new Set(identified.map((row) => row.id)).size, EXPECTED_COUNT);
+  assert.equal(identified[0].id, lineContentKey(orders[0]));
+  assert.equal(identified.at(-1).id, lineContentKey(orders.at(-1)));
+
+  const extra = parseParts(`${text}R100|0000000000|2|UPS|1Z999AA10123456784|12/18|SO000000001||8AAA0001|T000001|0|0\n`);
+  const appended = withLineIds(extra.orders);
+  assert.deepEqual(appended.slice(0, EXPECTED_COUNT).map((row) => row.id), identified.map((row) => row.id));
+  assert.equal(appended.at(-1).id, lineContentKey(appended.at(-1)));
+
+  const duplicate = parseParts([
+    "@@ORDERS",
+    "A|111|1|UPS|TRACK|12/01|SO1||MU|SHIP|0|0",
+    "A|111|1|UPS|TRACK|12/02|SO2||MU|SHIP|0|0",
+    "B|222|1|FedEx|FX1|12/03|SO3||MU|SHIP2|0|0",
+    "@@SOURCES",
+    "0|src",
+    "@@NOTES",
+    "0|",
+    "",
+  ].join("\n"));
+  const rows = withLineIds(duplicate.orders);
+  assert.equal(rows[0].id, lineContentKey(rows[0]));
+  assert.equal(rows[1].id, `${lineContentKey(rows[0])}${LINE_ID_SEP}${rows[1].index}`);
+  assert.equal(rows[2].id, lineContentKey(rows[2]));
+  assert.equal(new Set(rows.map((row) => row.id)).size, 3);
+});
+
+test("archived lines are hidden until asked for", () => {
+  const rows = [
+    { part: "a", archivedAt: "" },
+    { part: "b", archivedAt: "2026-12-17T00:00:00.000Z" },
+    { part: "c" },
+  ];
+  assert.deepEqual(rowsInView(rows, false).map((row) => row.part), ["a", "c"]);
+  assert.deepEqual(rowsInView(rows, true).map((row) => row.part), ["a", "b", "c"]);
 });

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "npm run build",
+  "rewrites": [
+    { "source": "/", "destination": "/api/home" },
+    { "source": "/login", "destination": "/api/login-page" },
+    { "source": "/app.js", "destination": "/api/app-js" },
+    { "source": "/styles.css", "destination": "/api/styles-css" },
+    { "source": "/lib/parts.js", "destination": "/api/parts-js" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "DENY" }
+      ]
+    }
+  ],
+  "functions": {
+    "api/*.js": {
+      "includeFiles": "data/parts.txt,templates/**,assets/**,lib/parts.js"
+    }
+  }
+}

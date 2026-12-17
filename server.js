@@ -1,72 +1,67 @@
-import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseParts } from "./lib/parts.js";
+import { loadOrders, readOrdersText } from "./lib/orders.js";
+import { route } from "./lib/routes.js";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
-const dataPath = path.join(root, "data", "parts.txt");
 
-const files = {
-  "/": "public/index.html",
-  "/index.html": "public/index.html",
-  "/styles.css": "public/styles.css",
-  "/app.js": "public/app.js",
-  "/lib/parts.js": "lib/parts.js",
-  "/data/parts.txt": "data/parts.txt",
-};
-
-const types = {
-  ".html": "text/html; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".txt": "text/plain; charset=utf-8",
-};
-
-const securityHeaders = {
-  "Cache-Control": "no-cache",
-  "X-Content-Type-Options": "nosniff",
-  "Referrer-Policy": "no-referrer",
-  "Content-Security-Policy":
-    "default-src 'self'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
-};
-
-export function createServer() {
-  return http.createServer((request, response) => {
-    const url = new URL(request.url ?? "/", "http://localhost");
-    if (url.pathname === "/favicon.ico") {
-      response.writeHead(204);
-      response.end();
-      return;
+async function toRequest(req) {
+  const host = req.headers.host || "127.0.0.1";
+  const url = new URL(req.url ?? "/", `http://${host}`);
+  const headers = new Headers();
+  for (const [key, value] of Object.entries(req.headers)) {
+    if (value == null) continue;
+    if (Array.isArray(value)) {
+      for (const item of value) headers.append(key, item);
+    } else {
+      headers.append(key, value);
     }
-    if (request.method !== "GET" && request.method !== "HEAD") {
-      response.writeHead(405, { Allow: "GET, HEAD", "Content-Type": "text/plain; charset=utf-8" });
-      response.end("Method not allowed");
-      return;
+  }
+  const method = req.method || "GET";
+  if (method === "GET" || method === "HEAD") return new Request(url, { method, headers });
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > 65536) break;
+    chunks.push(chunk);
+  }
+  return new Request(url, { method, headers, body: Buffer.concat(chunks) });
+}
+
+async function writeResponse(res, response, method) {
+  const headers = {};
+  const cookies = typeof response.headers.getSetCookie === "function" ? response.headers.getSetCookie() : [];
+  response.headers.forEach((value, key) => {
+    if (key === "set-cookie") return;
+    headers[key] = value;
+  });
+  if (cookies.length === 1) headers["set-cookie"] = cookies[0];
+  else if (cookies.length > 1) headers["set-cookie"] = cookies;
+  const body = method === "HEAD" ? undefined : Buffer.from(await response.arrayBuffer());
+  res.writeHead(response.status, headers);
+  res.end(body);
+}
+
+export function createServer(options = {}) {
+  return http.createServer(async (req, res) => {
+    try {
+      const request = await toRequest(req);
+      const response = await route(request, options);
+      await writeResponse(res, response, req.method);
+    } catch (error) {
+      console.error(error instanceof Error ? error.message : error);
+      res.writeHead(500, { "content-type": "text/plain; charset=utf-8" });
+      res.end("Could not handle the request.");
     }
-    const relative = files[url.pathname];
-    if (!relative) {
-      response.writeHead(404, { "Content-Type": "text/plain; charset=utf-8" });
-      response.end("Not found");
-      return;
-    }
-    fs.readFile(path.join(root, relative), (error, body) => {
-      if (error) {
-        response.writeHead(500, { "Content-Type": "text/plain; charset=utf-8" });
-        response.end("Could not read the page.");
-        return;
-      }
-      const type = types[path.extname(relative)] ?? "application/octet-stream";
-      response.writeHead(200, { "Content-Type": type, ...securityHeaders });
-      response.end(request.method === "HEAD" ? undefined : body);
-    });
   });
 }
 
 function main() {
   let count = 0;
   try {
-    count = parseParts(fs.readFileSync(dataPath, "utf8")).orders.length;
+    count = loadOrders(readOrdersText()).length;
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     process.exit(1);
@@ -89,4 +84,4 @@ function main() {
 }
 
 const invokedPath = process.argv[1] ? path.resolve(process.argv[1]) : "";
-if (invokedPath === fileURLToPath(import.meta.url)) main();
+if (invokedPath === fileURLToPath(import.meta.url) || invokedPath === path.join(root, "server.js")) main();
