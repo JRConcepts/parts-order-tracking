@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Parts Order Tracking</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip" href="#lines">Skip to lines</a>
+  <header class="top">
+    <div class="wrap">
+      <h1>Parts Order Tracking</h1>
+      <p class="lede">Search by part number, order ref, tracking number, sales order, or invoice.</p>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="toolbar">
+      <div class="search-row">
+        <label class="grow" for="q">Search
+          <input id="q" name="q" type="search" placeholder="Part, order, tracking, invoice" autocomplete="off" spellcheck="false" enterkeyhint="search">
+        </label>
+        <button type="button" id="clear" disabled>Clear</button>
+      </div>
+      <div class="controls">
+        <label class="carrier">Carrier
+          <select id="carrier"></select>
+        </label>
+        <label>Sort
+          <select id="sort"></select>
+        </label>
+        <div class="dir-wrap">
+          <span class="dir-label" aria-hidden="true">Direction</span>
+          <button type="button" id="dir">Descending</button>
+        </div>
+      </div>
+      <p id="count" class="count" role="status">Loading…</p>
+    </div>
+    <p class="legend"><span class="swatch" aria-hidden="true"></span>Tan rows are tail load (overnight stock truck). They ship on the overnight stock truck and have no tracking number. UPS and FedEx numbers open that carrier's tracking page.</p>
+    <p id="empty" class="empty" hidden>No lines match.</p>
+    <div class="table-scroll" hidden>
+      <table id="lines">
+        <caption class="sr-only">Part lines</caption>
+        <thead>
+          <tr id="head"></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </main>
+  <script type="module" src="app.js"></script>
+  <noscript>
+    <p class="wrap">This page needs JavaScript to show the order list.</p>
+  </noscript>
+</body>
+</html>

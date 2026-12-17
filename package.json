@@ -1,0 +1,15 @@
+{
+  "name": "parts-order-tracking",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Read-only parts order tracker.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.js",
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
