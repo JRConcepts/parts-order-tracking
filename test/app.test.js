@@ -58,7 +58,7 @@ test("the order list is not a public file", () => {
   const skip = new Set(["node_modules", ".git", ".data", "dist"]);
   function walk(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-      if (skip.has(entry.name)) continue;
+      if (skip.has(entry.name) || entry.name === ".vercel") continue;
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
       else if (entry.name === "parts.txt") found.push(path.relative(root, full));
@@ -69,6 +69,16 @@ test("the order list is not a public file", () => {
 
   const config = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
   assert.equal(config.outputDirectory, undefined);
+  const includeFiles = config.functions["api/*.js"].includeFiles;
+  assert.match(includeFiles, /^\{.+\}$/);
+  const patterns = includeFiles.slice(1, -1).split(",");
+  const covered = (file) => patterns.some((pattern) => {
+    if (pattern.endsWith("/**")) return file.startsWith(`${pattern.slice(0, -3)}/`);
+    return file === pattern;
+  });
+  for (const file of ["data/parts.txt", "templates/login.html", "templates/index.html", "assets/app.js", "assets/styles.css", "lib/parts.js"]) {
+    assert.equal(covered(file), true, `${file} is missing from includeFiles`);
+  }
   for (const rewrite of config.rewrites) {
     const destination = rewrite.destination.split("?")[0].replace(/^\//, "");
     assert.equal(fs.existsSync(path.join(root, `${destination}.js`)), true, rewrite.destination);

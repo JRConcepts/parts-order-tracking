@@ -7,7 +7,7 @@ import {
   rowsInView,
   selectRows,
   trackUrl,
-} from "./lib/parts.js";
+} from "/lib/parts.js";
 
 const MONO = new Set(["part", "orderRef", "tracking", "salesOrder", "invoice", "mu", "shipperRef"]);
 

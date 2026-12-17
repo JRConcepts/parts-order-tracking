@@ -20,7 +20,7 @@
   ],
   "functions": {
     "api/*.js": {
-      "includeFiles": "data/parts.txt,templates/**,assets/**,lib/parts.js"
+      "includeFiles": "{data/parts.txt,data/**,templates/**,assets/**,lib/parts.js}"
     }
   }
 }
