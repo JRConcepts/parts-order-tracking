@@ -19,9 +19,9 @@ import {
 } from "../lib/parts.js";
 
 // The shipped list. Update these when orders are added on purpose.
-const EXPECTED_COUNT = 227;
-const ORDER_HASH = "65e729bdb17cc9d4335fb0495b6aa9bbce5917ba222c84593313299c7f6a4dd9";
-const SOURCE_HASH = "e40094d561ceeb011513e7a5c88659f7de8d072a9d012918dfa3840f07f79116";
+const EXPECTED_COUNT = 229;
+const ORDER_HASH = "72a767c0377553010fa03d0232658cbbdad47e61845d76ddb51691c0d84f7233";
+const SOURCE_HASH = "0c6dc49f96c491ac817cdd7357553bdfccc782a1ee75aaf410ea3a45de016734";
 const NOTE_HASH = "0d8bf3170ac2ec0b88cbfb37ee12300452e4b5832c091645aa7c49f2e4513819";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,7 +37,7 @@ test("data file keeps every source line", () => {
   assert.equal(orders.length, EXPECTED_COUNT);
   assert.deepEqual(orders.map((row) => row.raw), fileLines);
   assert.equal(sha(fileLines.join("\n")), ORDER_HASH);
-  assert.equal(sources.length, 22);
+  assert.equal(sources.length, 23);
   assert.equal(sources[0], "1b67c793");
   assert.equal(sources[19], "ed0770f4");
   assert.equal(sha(sources.join("\n")), SOURCE_HASH);
@@ -45,21 +45,21 @@ test("data file keeps every source line", () => {
   assert.equal(notes[0], "");
   assert.equal(sha(notes.join("\n")), NOTE_HASH);
   assert.equal(orders[0].raw, "|6700302670|1|Tail load (overnight stock truck)||12/07|SO000748417|350352|||0|0");
-  assert.equal(orders.at(-1).raw, "SA121626|8934847050A1|1|FedEx|542582478973|12/18|SO000778247||5553789|YC301184|21|0");
+  assert.equal(orders.at(-1).raw, "|6560004380|1|Tail load (overnight stock truck)||12/18|SO000762239|355965|||22|0");
 });
 
 test("carrier counts and filters", () => {
   assert.equal(orders.filter((row) => row.carrier === "UPS").length, 115);
   assert.equal(orders.filter((row) => row.carrier === "FedEx").length, 95);
-  assert.equal(orders.filter((row) => row.carrier === TAIL).length, 13);
+  assert.equal(orders.filter((row) => row.carrier === TAIL).length, 15);
   assert.equal(orders.filter((row) => row.carrier === "").length, 4);
   assert.deepEqual(
     carrierFilters(orders).map((filter) => [filter.value, filter.label, filter.count]),
     [
-      ["all", "All carriers", 227],
+      ["all", "All carriers", 229],
       ["UPS", "UPS", 115],
       ["FedEx", "FedEx", 95],
-      [TAIL, "Tail load", 13],
+      [TAIL, "Tail load", 15],
       ["none", "No carrier listed", 4],
     ],
   );
@@ -86,7 +86,7 @@ test("tracking links only for UPS and FedEx", () => {
 
 test("search covers part, order ref, tracking, sales order, and invoice", () => {
   assert.deepEqual(SEARCH_FIELDS, ["part", "orderRef", "tracking", "salesOrder", "invoice"]);
-  assert.equal(selectRows(orders, { query: "   " }).length, 227);
+  assert.equal(selectRows(orders, { query: "   " }).length, 229);
 
   const byInvoice = selectRows(orders, { query: "350352" });
   assert.equal(byInvoice.length, 1);
@@ -174,7 +174,7 @@ test("a bad line is rejected and a new line can be appended", () => {
   assert.throws(() => parseParts("@@ORDERS\na|b|c\n"), /expected 12 fields/);
   const extra = `${text}R100|0000000000|2|UPS|1Z999AA10123456784|12/18|SO000000001||8AAA0001|T000001|0|0\n`;
   const parsed = parseParts(extra);
-  assert.equal(parsed.orders.length, 228);
+  assert.equal(parsed.orders.length, 230);
   assert.equal(parsed.orders.at(-1).part, "0000000000");
   assert.equal(parsed.orders.at(-1).qty, 2);
   assert.equal(
