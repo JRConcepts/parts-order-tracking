@@ -19,9 +19,9 @@ import {
 } from "../lib/parts.js";
 
 // The shipped list. Update these when orders are added on purpose.
-const EXPECTED_COUNT = 221;
-const ORDER_HASH = "d703b90d9ca5978b8280534ab400acaa202ecd0ad5a26dc96a5a164a98cd3a8d";
-const SOURCE_HASH = "6af7c2cfa44f03d855c5e7b33e0b80740bc47c14afea97e2cc308ba9c9b1948b";
+const EXPECTED_COUNT = 227;
+const ORDER_HASH = "65e729bdb17cc9d4335fb0495b6aa9bbce5917ba222c84593313299c7f6a4dd9";
+const SOURCE_HASH = "e40094d561ceeb011513e7a5c88659f7de8d072a9d012918dfa3840f07f79116";
 const NOTE_HASH = "0d8bf3170ac2ec0b88cbfb37ee12300452e4b5832c091645aa7c49f2e4513819";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -37,7 +37,7 @@ test("data file keeps every source line", () => {
   assert.equal(orders.length, EXPECTED_COUNT);
   assert.deepEqual(orders.map((row) => row.raw), fileLines);
   assert.equal(sha(fileLines.join("\n")), ORDER_HASH);
-  assert.equal(sources.length, 21);
+  assert.equal(sources.length, 22);
   assert.equal(sources[0], "1b67c793");
   assert.equal(sources[19], "ed0770f4");
   assert.equal(sha(sources.join("\n")), SOURCE_HASH);
@@ -45,20 +45,20 @@ test("data file keeps every source line", () => {
   assert.equal(notes[0], "");
   assert.equal(sha(notes.join("\n")), NOTE_HASH);
   assert.equal(orders[0].raw, "|6700302670|1|Tail load (overnight stock truck)||12/07|SO000748417|350352|||0|0");
-  assert.equal(orders.at(-1).raw, "|5381208050|1|Tail load (overnight stock truck)||12/17|SO000770960|359740|||20|0");
+  assert.equal(orders.at(-1).raw, "SA121626|8934847050A1|1|FedEx|542582478973|12/18|SO000778247||5553789|YC301184|21|0");
 });
 
 test("carrier counts and filters", () => {
-  assert.equal(orders.filter((row) => row.carrier === "UPS").length, 114);
-  assert.equal(orders.filter((row) => row.carrier === "FedEx").length, 90);
+  assert.equal(orders.filter((row) => row.carrier === "UPS").length, 115);
+  assert.equal(orders.filter((row) => row.carrier === "FedEx").length, 95);
   assert.equal(orders.filter((row) => row.carrier === TAIL).length, 13);
   assert.equal(orders.filter((row) => row.carrier === "").length, 4);
   assert.deepEqual(
     carrierFilters(orders).map((filter) => [filter.value, filter.label, filter.count]),
     [
-      ["all", "All carriers", 221],
-      ["UPS", "UPS", 114],
-      ["FedEx", "FedEx", 90],
+      ["all", "All carriers", 227],
+      ["UPS", "UPS", 115],
+      ["FedEx", "FedEx", 95],
       [TAIL, "Tail load", 13],
       ["none", "No carrier listed", 4],
     ],
@@ -86,7 +86,7 @@ test("tracking links only for UPS and FedEx", () => {
 
 test("search covers part, order ref, tracking, sales order, and invoice", () => {
   assert.deepEqual(SEARCH_FIELDS, ["part", "orderRef", "tracking", "salesOrder", "invoice"]);
-  assert.equal(selectRows(orders, { query: "   " }).length, 221);
+  assert.equal(selectRows(orders, { query: "   " }).length, 227);
 
   const byInvoice = selectRows(orders, { query: "350352" });
   assert.equal(byInvoice.length, 1);
@@ -143,7 +143,7 @@ test("notes from the source stay on the row", () => {
 test("columns sort, with blanks last", () => {
   const byDate = selectRows(orders, { sortKey: "date", sortDir: "asc" });
   assert.equal(byDate[0].date, "12/01");
-  assert.equal(byDate.at(-1).date, "12/17");
+  assert.equal(byDate.at(-1).date, "12/18");
   let lastDate = -1;
   let lastIndex = -1;
   for (const row of byDate) {
@@ -155,7 +155,7 @@ test("columns sort, with blanks last", () => {
   }
 
   const newest = selectRows(orders, { sortKey: "date", sortDir: "desc" });
-  assert.equal(newest[0].date, "12/17");
+  assert.equal(newest[0].date, "12/18");
   assert.equal(newest.at(-1).date, "12/01");
 
   const byQty = selectRows(orders, { sortKey: "qty", sortDir: "desc" }).map((row) => row.qty);
@@ -174,7 +174,7 @@ test("a bad line is rejected and a new line can be appended", () => {
   assert.throws(() => parseParts("@@ORDERS\na|b|c\n"), /expected 12 fields/);
   const extra = `${text}R100|0000000000|2|UPS|1Z999AA10123456784|12/18|SO000000001||8AAA0001|T000001|0|0\n`;
   const parsed = parseParts(extra);
-  assert.equal(parsed.orders.length, 222);
+  assert.equal(parsed.orders.length, 228);
   assert.equal(parsed.orders.at(-1).part, "0000000000");
   assert.equal(parsed.orders.at(-1).qty, 2);
   assert.equal(

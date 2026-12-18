@@ -154,7 +154,7 @@ test("pages and the order list require a session", async () => {
     const authedParts = await fetch(`${base}/api/parts`, { headers: { cookie: cookie.pair } });
     const payload = await authedParts.json();
     assert.equal(authedParts.status, 200);
-    assert.equal(payload.orders.length, 221);
+    assert.equal(payload.orders.length, 227);
     assert.equal(payload.orders[0].part, "6700302670");
     assert.equal(payload.orders[0].receivedAt, "");
     assert.equal(payload.orders[0].archivedAt, "");
@@ -237,7 +237,7 @@ test("https on Vercel sets a secure cookie and marks stay shared", async () => {
     assert.ok(byId.get(left.id).archivedAt);
     assert.ok(byId.get(right.id).archivedAt);
     assert.equal(byId.get(other.id).archivedAt, "");
-    assert.equal(bulk.payload.orders.length, 221);
+    assert.equal(bulk.payload.orders.length, 227);
 
     const cleared = await post({ id: left.id, received: false });
     const gone = cleared.payload.orders.find((row) => row.id === left.id);
